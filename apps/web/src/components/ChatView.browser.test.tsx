@@ -953,6 +953,49 @@ it("a shortcut conditioned on rightPanelOpen sees the thread's open right panel"
   await expect.element(toggle).toHaveAttribute("aria-pressed", "true");
 });
 
+it("Cmd+T opens a closed right panel and its new-surface menu from the composer and when reading a thread", async () => {
+  await page.viewport(1280, 800);
+  const thread = threadWithHistory("thread-cmd-t-closed-panel", 1);
+  using _environment = installFakeEnvironment([thread]);
+  using _platform = vi.spyOn(navigator, "platform", "get").mockReturnValue("MacIntel");
+  __setClientSettingsForTests({
+    ...DEFAULT_CLIENT_SETTINGS,
+    onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
+  });
+  const router = getRouter(
+    createMemoryHistory({ initialEntries: [`/${ENVIRONMENT_ID}/${thread.id}`] }),
+  );
+  await router.load();
+  using _focus = { [Symbol.dispose]: startWorkspaceFocus(router) };
+  await using _app = await render(<AppRoot router={router} />, {
+    // AppRoot brings its own router.
+    router: false,
+  });
+
+  const composer = page.getByTestId("composer-editor");
+  const toggle = page.getByRole("button", { name: "Toggle right panel", exact: true });
+  await expect.element(toggle).toHaveAttribute("aria-pressed", "false");
+
+  // From the chat composer textbox with the right panel closed:
+  await composer.click();
+  await userEvent.keyboard("{Meta>}t{/Meta}");
+  await expect.element(toggle).toHaveAttribute("aria-pressed", "true");
+  await expect.element(page.getByRole("menuitem", { name: /Files/ })).toBeVisible();
+
+  // Dismiss menu and close panel, then trigger while reading the thread (outside the composer):
+  await userEvent.keyboard("{Escape}");
+  await expect.element(page.getByRole("menuitem", { name: /Files/ })).not.toBeInTheDocument();
+  await toggle.click();
+  await expect.element(toggle).toHaveAttribute("aria-pressed", "false");
+
+  await page.getByText(`Answer 0 for ${thread.id}.`).click();
+  await userEvent.keyboard("{Meta>}t{/Meta}");
+  await expect.element(toggle).toHaveAttribute("aria-pressed", "true");
+  await expect.element(page.getByRole("menuitem", { name: /Files/ })).toBeVisible();
+  await userEvent.keyboard("f");
+  await expect.element(page.getByRole("button", { name: "Files", exact: true })).toBeVisible();
+});
+
 it("Cmd+W closes the selected right-panel tabs together", async () => {
   await page.viewport(1280, 800);
   const thread = threadWithHistory("thread-close-selected-tabs", 1);

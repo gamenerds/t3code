@@ -71,6 +71,7 @@ const CORE_WHEN_VARIABLES = [
   "terminalFocus",
   "terminalOpen",
   "previewOpen",
+  "rightPanelOpen",
   "composerEmpty",
   "isWeb",
   "isDesktop",

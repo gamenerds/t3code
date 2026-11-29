@@ -37,6 +37,7 @@ import type { threadPullRequestPanelTarget } from "../pullRequest/pullRequestDet
 import type { useDeviceState } from "../../state/device";
 import { stackedThreadToast, toastManager } from "../ui/toast";
 import { openDeviceSetupDialog } from "./ChatOverlayHosts";
+import { isLauncherShortcutBlocked } from "../RightPanelTabs";
 import { previewEnvironment } from "../../state/preview";
 import { useAtomCommand } from "../../state/use-atom-command";
 import type { ChatShortcutCommands } from "./useChatShortcuts";
@@ -330,8 +331,20 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
     [embedded, togglePreviewPanelStable],
   );
 
+  const openRightPanelForNewSurface = () => {
+    if (!activeThreadRef) return;
+    const store = useRightPanelStore.getState();
+    store.requestNewSurface(activeThreadRef);
+    store.toggleVisibility(activeThreadRef);
+  };
   const shortcuts = {
     "rightPanel.toggle": () => toggleRightPanel(),
+    "rightPanel.new": ({ event }) => {
+      if (rightPanelOpen || !activeThreadRef || event.isComposing || isLauncherShortcutBlocked()) {
+        return false;
+      }
+      if (!event.repeat) openRightPanelForNewSurface();
+    },
     "rightPanel.toggleMaximized": ({ event }) => {
       if (!event.repeat) toggleRightPanelMaximized();
     },

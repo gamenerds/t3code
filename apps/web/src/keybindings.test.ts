@@ -674,6 +674,23 @@ describe("resolveShortcutCommand", () => {
     );
   });
 
+  it("matches rightPanel.new on mod+t outside terminals even when the right panel is closed", () => {
+    const mac = event({ key: "t", code: "KeyT", metaKey: true });
+    assert.strictEqual(
+      resolveShortcutCommand(mac, DEFAULT_RESOLVED_KEYBINDINGS, {
+        platform: "MacIntel",
+        context: { rightPanelOpen: false, terminalFocus: false },
+      }),
+      "rightPanel.new",
+    );
+    assert.isNull(
+      resolveShortcutCommand(mac, DEFAULT_RESOLVED_KEYBINDINGS, {
+        platform: "MacIntel",
+        context: { rightPanelOpen: false, terminalFocus: true },
+      }),
+    );
+  });
+
   it("uses terminal cycling shortcuts without changing bracket history shortcuts", () => {
     const back = event({ key: "[", code: "BracketLeft", metaKey: true });
     const forward = event({ key: "]", code: "BracketRight", ctrlKey: true });

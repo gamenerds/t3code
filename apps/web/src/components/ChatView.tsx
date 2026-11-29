@@ -6,7 +6,7 @@ import {
   draftRuntimeModeLimitsInstance,
   draftSupportedRuntimeModes,
 } from "./chat/runtimeModeConfig";
-import { workspaceAreaProps } from "../lib/workspaceFocus";
+import { requestWorkspaceFocus, workspaceAreaProps } from "../lib/workspaceFocus";
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
 import { resolveNewThreadModelSelection } from "@t3tools/shared/usageLimits";
 import { queuedRunEditBlockedReason } from "@t3tools/client-runtime/queued-run-edit";
@@ -2950,6 +2950,14 @@ export default function ChatView(props: ChatViewProps) {
   });
 
   const rightPanelTabsRef = useRef<RightPanelTabsHandle>(null);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- consumes a pending new-surface menu request from the right panel store once the panel opens
+  useEffect(() => {
+    if (embedded || !rightPanelOpen || !activeThreadRef) return;
+    if (!useRightPanelStore.getState().consumeNewSurfaceRequest(activeThreadRef)) return;
+    if (!rightPanelTabsRef.current?.openNewSurfaceMenu()) {
+      requestWorkspaceFocus({ area: "panel" });
+    }
+  }, [embedded, rightPanelOpen, activeThreadRef]);
   const closeActiveRightPanelSurfaceStable = useStableCallback(() => {
     if (rightPanelTabsRef.current?.closeSelectedTabs()) return;
     if (activeRightPanelSurface) closeRightPanelSurface(activeRightPanelSurface);

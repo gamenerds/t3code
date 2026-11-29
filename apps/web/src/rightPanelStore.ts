@@ -169,6 +169,9 @@ interface RightPanelStoreState {
   pendingMaximizeThreadKey: string | null;
   requestMaximize: (ref: ScopedThreadRef) => void;
   consumeMaximizeRequest: (ref: ScopedThreadRef) => boolean;
+  pendingNewSurfaceThreadKey: string | null;
+  requestNewSurface: (ref: ScopedThreadRef) => void;
+  consumeNewSurfaceRequest: (ref: ScopedThreadRef) => boolean;
   threadPanelVisibilityByThreadKey: Record<string, ThreadPanelVisibility>;
   userActionRevisionByThreadKey: Record<string, number>;
   closeRevisionByThreadKey: Record<string, number>;
@@ -789,6 +792,13 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
         set({ pendingMaximizeThreadKey: null });
         return true;
       },
+      pendingNewSurfaceThreadKey: null,
+      requestNewSurface: (ref) => set({ pendingNewSurfaceThreadKey: scopedThreadKey(ref) }),
+      consumeNewSurfaceRequest: (ref) => {
+        if (get().pendingNewSurfaceThreadKey !== scopedThreadKey(ref)) return false;
+        set({ pendingNewSurfaceThreadKey: null });
+        return true;
+      },
       threadPanelVisibilityByThreadKey: {},
       userActionRevisionByThreadKey: {},
       closeRevisionByThreadKey: {},
@@ -1407,6 +1417,9 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
             threadPanelVisibilityByThreadKey,
             userActionRevisionByThreadKey,
             closeRevisionByThreadKey,
+            ...(state.pendingNewSurfaceThreadKey === threadKey
+              ? { pendingNewSurfaceThreadKey: null }
+              : {}),
           };
         }),
     }),

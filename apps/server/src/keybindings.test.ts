@@ -852,4 +852,86 @@ it.layer(NodeServices.layer)("keybindings", (it) => {
         );
       }).pipe(Effect.scoped, Effect.provide(layerKeybindings())),
   );
+
+  it.effect(
+    "migrates untouched rightPanel.new default once without overriding custom or conflicting rules",
+    () =>
+      Effect.gen(function* () {
+        const { keybindingsConfigPath } = yield* ServerConfig.ServerConfig;
+        const keybindings = yield* Keybindings.Keybindings;
+        const oldDefault: KeybindingRule = {
+          key: "mod+t",
+          command: "rightPanel.new",
+          when: "rightPanelOpen && !terminalFocus",
+        };
+        const newDefault: KeybindingRule = {
+          key: "mod+t",
+          command: "rightPanel.new",
+          when: "!terminalFocus",
+        };
+        yield* writeKeybindingsConfig(keybindingsConfigPath, [oldDefault]);
+
+        yield* keybindings.syncDefaultKeybindingsOnStartup;
+        const migrated = yield* readKeybindingsConfig(keybindingsConfigPath);
+        assert.isTrue(
+          migrated.some(
+            (entry) =>
+              entry.command === newDefault.command &&
+              entry.key === newDefault.key &&
+              entry.when === newDefault.when,
+          ),
+        );
+        assert.isFalse(
+          migrated.some(
+            (entry) =>
+              entry.command === oldDefault.command &&
+              entry.key === oldDefault.key &&
+              entry.when === oldDefault.when,
+          ),
+        );
+
+        // Once migrated, restoring the old condition manually is respected on later restarts.
+        yield* writeKeybindingsConfig(keybindingsConfigPath, [oldDefault]);
+        yield* keybindings.syncDefaultKeybindingsOnStartup;
+        const kept = yield* readKeybindingsConfig(keybindingsConfigPath);
+        assert.isTrue(
+          kept.some(
+            (entry) =>
+              entry.command === oldDefault.command &&
+              entry.key === oldDefault.key &&
+              entry.when === oldDefault.when,
+          ),
+        );
+      }).pipe(Effect.provide(layerKeybindings())),
+  );
+
+  it.effect("skips rightPanel.new migration when mod+t is already claimed", () =>
+    Effect.gen(function* () {
+      const { keybindingsConfigPath } = yield* ServerConfig.ServerConfig;
+      const keybindings = yield* Keybindings.Keybindings;
+      const oldDefault: KeybindingRule = {
+        key: "mod+t",
+        command: "rightPanel.new",
+        when: "rightPanelOpen && !terminalFocus",
+      };
+      const customRule: KeybindingRule = {
+        key: "mod+t",
+        command: "script.custom-t.run",
+        when: "!terminalFocus",
+      };
+      yield* writeKeybindingsConfig(keybindingsConfigPath, [oldDefault, customRule]);
+
+      yield* keybindings.syncDefaultKeybindingsOnStartup;
+      const persisted = yield* readKeybindingsConfig(keybindingsConfigPath);
+      assert.isTrue(
+        persisted.some(
+          (entry) =>
+            entry.command === oldDefault.command &&
+            entry.key === oldDefault.key &&
+            entry.when === oldDefault.when,
+        ),
+      );
+      assert.isTrue(persisted.some((entry) => entry.command === customRule.command));
+    }).pipe(Effect.provide(layerKeybindings())),
+  );
 });
