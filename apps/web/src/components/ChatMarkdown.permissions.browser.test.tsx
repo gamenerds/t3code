@@ -21,6 +21,7 @@ const state = vi.hoisted(() => ({
   link: vi.fn(),
   unlink: vi.fn(),
   search: vi.fn(),
+  createAssetUrl: vi.fn(),
   choose: vi.fn(),
   openFile: vi.fn(),
   openExternal: vi.fn(),
@@ -29,10 +30,14 @@ const state = vi.hoisted(() => ({
   pullRequests: [] as ThreadPullRequestLink[],
 }));
 
-vi.mock(import("../state/use-atom-query-runner"), async (original) => ({
-  ...(await original()),
-  useAtomQueryRunner: (() => state.search) as never,
-}));
+vi.mock(import("../state/use-atom-query-runner"), async (original) => {
+  const { assetEnvironment } = await import("../state/assets");
+  return {
+    ...(await original()),
+    useAtomQueryRunner: ((query: unknown) =>
+      query === assetEnvironment.createUrl ? state.createAssetUrl : state.search) as never,
+  };
+});
 vi.mock(import("../state/use-atom-command"), async (original) => {
   const { threadEnvironment } = await import("../state/threads");
   return {
@@ -52,6 +57,7 @@ vi.mock(import("../state/session"), async (original) => {
     (scope !== AuthOrchestrationOperateScope || id !== threadRef.environmentId || state.allowed);
   return {
     ...(await original()),
+    readPreparedConnection: () => ({ httpBaseUrl: "http://127.0.0.1:3773" }) as never,
     readEnvironmentScope,
     useEnvironmentScope: (id: EnvironmentId | null, scope: AuthEnvironmentScope) =>
       useSyncExternalStore(
@@ -166,6 +172,9 @@ function setup() {
   state.link.mockReset().mockResolvedValue(AsyncResult.success(undefined));
   state.unlink.mockReset().mockResolvedValue(AsyncResult.success(undefined));
   state.search.mockReset().mockResolvedValue(AsyncResult.success({ entries: [] }));
+  state.createAssetUrl
+    .mockReset()
+    .mockResolvedValue(AsyncResult.success({ relativeUrl: "/api/assets/tok/index.html" }));
   state.choose.mockReset().mockResolvedValue(null);
   state.openFile.mockReset();
   state.openExternal.mockReset().mockResolvedValue(undefined);
@@ -401,4 +410,32 @@ it("opens a remote environment's localhost link in the system browser through a 
     expect(state.openExternal).toHaveBeenCalledWith("http://localhost:45000/docs?x=1#top"),
   );
   expect(state.openExternal).not.toHaveBeenCalledWith("http://localhost:3000/docs?x=1#top");
+});
+
+it("opens HTML files in the system browser via a signed workspace asset URL", async () => {
+  using _setup = setup();
+  await using htmlScreen = await renderMarkdown("[Page](index.html)");
+  await htmlScreen.openContextMenu();
+  expect(state.choose.mock.lastCall![0]).toContainEqual({
+    id: "open-in-system-browser",
+    label: "Open in system browser",
+  });
+
+  state.choose.mockResolvedValueOnce("open-in-system-browser");
+  await htmlScreen.openContextMenu();
+  await vi.waitFor(() =>
+    expect(state.openExternal).toHaveBeenCalledWith(
+      "http://127.0.0.1:3773/api/assets/tok/index.html",
+    ),
+  );
+  expect(state.createAssetUrl).toHaveBeenCalledWith({
+    environmentId: threadRef.environmentId,
+    input: {
+      resource: {
+        _tag: "workspace-file",
+        threadId: threadRef.threadId,
+        path: "/work/index.html",
+      },
+    },
+  });
 });

@@ -17,6 +17,8 @@ import { AsyncResult } from "effect/reactivity";
 
 import { resolveAssetUrl } from "~/assets/assetUrls";
 import { isPreviewAvailableFor, previewRuntimeFor } from "~/browser/previewRuntime";
+import { isWebUrl } from "~/browser/webUrl";
+import { isElectron } from "~/env";
 import {
   applyPreviewServerSnapshot,
   readThreadPreviewState,
@@ -111,10 +113,123 @@ export async function openUrlInPreview<E>(input: {
   });
 }
 
+async function resolvePreviewFileAssetUrl<AssetError>(input: {
+  readonly threadRef: ScopedThreadRef;
+  readonly filePath: string;
+  readonly workspaceRoot: string | undefined;
+  readonly resource?: AssetResource;
+  readonly httpBaseUrl: string;
+  readonly createAssetUrl: (input: {
+    readonly environmentId: EnvironmentId;
+    readonly input: { readonly resource: AssetResource };
+  }) => Promise<AtomCommandResult<AssetCreateUrlResult, AssetError>>;
+}): Promise<AtomCommandResult<string, AssetError>> {
+  const resource: AssetResource =
+    input.resource ??
+    ({
+      _tag:
+        mediaFileReference(input.filePath, input.workspaceRoot).relativePath !== undefined
+          ? "workspace-file"
+          : "media-file",
+      threadId: input.threadRef.threadId,
+      path: input.filePath,
+    } as const);
+  const assetResult = await input.createAssetUrl({
+    environmentId: input.threadRef.environmentId,
+    input: { resource },
+  });
+  if (assetResult._tag === "Failure") {
+    return AsyncResult.failure(assetResult.cause);
+  }
+  const assetUrl = resolveAssetUrl(input.httpBaseUrl, assetResult.value.relativeUrl);
+  if (assetUrl === null) {
+    return AsyncResult.failure(
+      Cause.die(new Error("The environment returned an invalid asset URL.")),
+    );
+  }
+  return AsyncResult.success(assetUrl);
+}
+
+function reserveWebBrowserTab(): Window | null | undefined {
+  if (isElectron || typeof window === "undefined" || window.desktopBridge) {
+    return undefined;
+  }
+  const tab = window.open("about:blank", "_blank");
+  if (tab) {
+    try {
+      tab.opener = null;
+      const meta = tab.document?.createElement("meta");
+      if (meta) {
+        meta.name = "referrer";
+        meta.content = "no-referrer";
+        tab.document.head?.appendChild(meta);
+      }
+    } catch {
+      // Ignore cross-origin or restricted blank-window access.
+    }
+  }
+  return tab;
+}
+
+export async function openFileInSystemBrowser<AssetError>(input: {
+  readonly threadRef: ScopedThreadRef;
+  readonly filePath: string | (() => Promise<string>);
+  readonly workspaceRoot: string | undefined;
+  readonly resource?: AssetResource;
+  readonly httpBaseUrl: string;
+  readonly createAssetUrl: (input: {
+    readonly environmentId: EnvironmentId;
+    readonly input: { readonly resource: AssetResource };
+  }) => Promise<AtomCommandResult<AssetCreateUrlResult, AssetError>>;
+  readonly openExternal: (url: string) => Promise<void>;
+}): Promise<AtomCommandResult<void, AssetError | Error>> {
+  // Reserve a tab synchronously on web so a slow path lookup or asset RPC does not lose user activation.
+  const reservedTab = reserveWebBrowserTab();
+  if (reservedTab === null) {
+    return AsyncResult.failure(
+      Cause.fail(
+        new Error(
+          m(
+            msg(
+              "Your browser blocked opening a new tab. Allow pop-ups for this site and try again.",
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+  try {
+    const filePath = typeof input.filePath === "function" ? await input.filePath() : input.filePath;
+    const assetUrlResult = await resolvePreviewFileAssetUrl({ ...input, filePath });
+    if (assetUrlResult._tag === "Failure") {
+      reservedTab?.close();
+      return AsyncResult.failure(assetUrlResult.cause);
+    }
+    if (reservedTab !== undefined) {
+      if (!isWebUrl(assetUrlResult.value)) {
+        reservedTab.close();
+        return AsyncResult.failure(Cause.fail(new Error(m(msg("Unable to open link.")))));
+      }
+      if (!reservedTab.closed) {
+        reservedTab.location.replace(assetUrlResult.value);
+      }
+      return AsyncResult.success(undefined);
+    }
+    await input.openExternal(assetUrlResult.value);
+    return AsyncResult.success(undefined);
+  } catch (cause) {
+    reservedTab?.close();
+    return AsyncResult.failure(
+      Cause.fail(cause instanceof Error ? cause : new Error(String(cause))),
+    );
+  }
+}
+
 export async function openFileInPreview<AssetError, PreviewError>(input: {
   readonly threadRef: ScopedThreadRef;
   readonly filePath: string;
   readonly workspaceRoot: string | undefined;
+  readonly resource?: AssetResource;
   readonly httpBaseUrl: string;
   readonly createAssetUrl: (input: {
     readonly environmentId: EnvironmentId;
@@ -137,30 +252,13 @@ export async function openFileInPreview<AssetError, PreviewError>(input: {
     );
   }
   const hostRef = rightPanelHostRef(input.threadRef);
-  const insideWorkspace =
-    mediaFileReference(input.filePath, input.workspaceRoot).relativePath !== undefined;
-  const assetResult = await input.createAssetUrl({
-    environmentId: input.threadRef.environmentId,
-    input: {
-      resource: {
-        _tag: insideWorkspace ? "workspace-file" : "media-file",
-        threadId: input.threadRef.threadId,
-        path: input.filePath,
-      },
-    },
-  });
-  if (assetResult._tag === "Failure") {
-    return AsyncResult.failure(assetResult.cause);
-  }
-  const assetUrl = resolveAssetUrl(input.httpBaseUrl, assetResult.value.relativeUrl);
-  if (assetUrl === null) {
-    return AsyncResult.failure(
-      Cause.die(new Error("The environment returned an invalid asset URL.")),
-    );
+  const assetUrlResult = await resolvePreviewFileAssetUrl(input);
+  if (assetUrlResult._tag === "Failure") {
+    return AsyncResult.failure(assetUrlResult.cause);
   }
   return openUrlInPreview({
     threadRef: hostRef,
-    url: assetUrl,
+    url: assetUrlResult.value,
     openPreview: input.openPreview,
   });
 }

@@ -21,6 +21,8 @@ const state = vi.hoisted(() => ({
   assetResources: [] as Array<import("@t3tools/contracts").AssetResource>,
   mintUrl: vi.fn<() => Promise<string | null>>(),
   browserAssetMints: 0,
+  mintedAssetResources: [] as Array<import("@t3tools/contracts").AssetResource>,
+  delayNextAssetMint: null as Promise<void> | null,
   openedBrowserUrls: [] as string[],
   diffWorkersReady: true,
 }));
@@ -91,18 +93,31 @@ vi.mock(import("~/state/assets"), async (original) => {
   // Like the real query family, a minted URL stays cached until the atom is refreshed.
   const createUrl = Atom.family((_key: string) =>
     Atom.make(
-      Effect.sync(() => ({
-        relativeUrl: `/api/assets/mint-${++state.browserAssetMints}/page.html`,
-        expiresAt: Number.MAX_SAFE_INTEGER,
-      })),
+      Effect.promise(async () => {
+        const delay = state.delayNextAssetMint;
+        if (delay) {
+          state.delayNextAssetMint = null;
+          await delay;
+        }
+        return {
+          relativeUrl: `/api/assets/mint-${++state.browserAssetMints}/page.html`,
+          expiresAt: Number.MAX_SAFE_INTEGER,
+        };
+      }),
     ).pipe(Atom.keepAlive),
   );
   return {
     ...actual,
     assetEnvironment: {
       ...actual.assetEnvironment,
-      createUrl: ((target: { input: { resource: { path: string } } }) =>
-        createUrl(target.input.resource.path)) as never,
+      createUrl: ((target: { input: { resource: import("@t3tools/contracts").AssetResource } }) => {
+        state.mintedAssetResources.push(target.input.resource);
+        const key =
+          "path" in target.input.resource
+            ? `${target.input.resource._tag}:${target.input.resource.path}`
+            : target.input.resource._tag;
+        return createUrl(key);
+      }) as never,
     },
   };
 });
@@ -173,6 +188,7 @@ vi.mock(import("./projectFilesQueryState"), async (original) => ({
   confirmProjectFileQueryData: () => true,
 }));
 
+import type { DraftId } from "~/composerDraftStore";
 import FilePreviewPanel from "./FilePreviewPanel";
 import NotebookPreview from "./NotebookPreview";
 import { PREVIEW_PAGE_ROWS } from "./largeTextProtocol";
@@ -192,6 +208,8 @@ function setup() {
   state.optimistic = null;
   state.assetUrl = { _tag: "Loading" };
   state.assetResources = [];
+  state.mintedAssetResources = [];
+  state.delayNextAssetMint = null;
   state.openedBrowserUrls = [];
   state.diffWorkersReady = true;
   let mints = 0;
@@ -227,6 +245,7 @@ function filePreview(
   workspaceMutationId: string | null = null,
   reveal: { line: number; requestId: number } | null = null,
   thread = threadRef,
+  draft = false,
 ) {
   return (
     <FilePreviewPanel
@@ -235,7 +254,7 @@ function filePreview(
       projectName="Project"
       relativePath={relativePath}
       threadRef={thread}
-      composerDraftTarget={thread}
+      composerDraftTarget={draft ? ("draft-1" as DraftId) : thread}
       keybindings={[]}
       availableEditors={[]}
       openInShortcutEnabled={false}
@@ -848,6 +867,43 @@ describe("open file in preview browser", () => {
     expect(state.openedBrowserUrls[1], "the second click reused the first signed URL").not.toBe(
       state.openedBrowserUrls[0],
     );
+  });
+
+  it("opens draft HTML files in a reserved web tab using a draft-workspace-file asset", async () => {
+    using _settings = setup();
+    state.file = {
+      relativePath: "page.html",
+      contents: "<h1>draft</h1>",
+      byteLength: 14,
+      truncated: false,
+    };
+    const releaseMint = Promise.withResolvers<void>();
+    state.delayNextAssetMint = releaseMint.promise;
+    const replace = vi.fn();
+    const close = vi.fn();
+    const reservedTab = { opener: window as Window | null, location: { replace }, close };
+    using openSpy = vi.spyOn(window, "open").mockReturnValue(reservedTab as unknown as Window);
+
+    await using screen = await render(filePreview("page.html", null, null, threadRef, true));
+    const button = screen.getByRole("button", { name: "Open in system browser" });
+    await userEvent.click(button);
+
+    expect(openSpy).toHaveBeenCalledExactlyOnceWith("about:blank", "_blank");
+    expect(reservedTab.opener).toBeNull();
+    expect(replace).not.toHaveBeenCalled();
+
+    releaseMint.resolve();
+    await vi.waitFor(() =>
+      expect(replace).toHaveBeenCalledExactlyOnceWith(
+        expect.stringMatching(/^http:\/\/environment\.test\/api\/assets\/mint-\d+\/page\.html$/),
+      ),
+    );
+    expect(close).not.toHaveBeenCalled();
+    expect(state.mintedAssetResources).toContainEqual({
+      _tag: "draft-workspace-file",
+      cwd: "/workspace",
+      path: "/workspace/page.html",
+    });
   });
 });
 

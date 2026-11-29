@@ -1,3 +1,4 @@
+import type { AtomCommandResult } from "@t3tools/client-runtime/state/runtime";
 import {
   DEFAULT_CLIENT_SETTINGS,
   type PreviewSessionSnapshot,
@@ -11,6 +12,7 @@ import * as browserDefaults from "~/browser/browserDefaults";
 import {
   BrowserSettingsReadError,
   openFileInPreview,
+  openFileInSystemBrowser,
   openUrlInPreview,
 } from "~/browser/openFileInPreview";
 import * as previewRuntime from "~/browser/previewRuntime";
@@ -274,5 +276,100 @@ describe("openUrlInPreview from a link", () => {
     });
 
     expect(readThreadPreviewState(threadRef).activeTabId).toBe("tab-other");
+  });
+
+  it("reserves a web tab before a delayed asset mint, navigates it on success, and closes it on failure", async () => {
+    const replace = vi.fn();
+    const close = vi.fn();
+    const tab = { opener: {} as Window | null, location: { replace }, close };
+    const open = vi.fn(() => tab as unknown as Window);
+    vi.stubGlobal("window", { open });
+    try {
+      let resolveMint!: (
+        result: AtomCommandResult<{ relativeUrl: string; expiresAt: number }, never>,
+      ) => void;
+      const mintPromise = new Promise<
+        AtomCommandResult<{ relativeUrl: string; expiresAt: number }, never>
+      >((resolve) => {
+        resolveMint = resolve;
+      });
+      const openExternal = vi.fn(async () => undefined);
+      const pending = openFileInSystemBrowser({
+        threadRef,
+        filePath: "/repo/index.html",
+        workspaceRoot: "/repo",
+        httpBaseUrl: "http://localhost:3000",
+        createAssetUrl: () => mintPromise,
+        openExternal,
+      });
+
+      expect(open).toHaveBeenCalledExactlyOnceWith("about:blank", "_blank");
+      expect(tab.opener).toBeNull();
+      expect(replace).not.toHaveBeenCalled();
+
+      resolveMint(AsyncResult.success({ relativeUrl: "/api/assets/tok/index.html", expiresAt: 0 }));
+      const result = await pending;
+      expect(result._tag).toBe("Success");
+      expect(replace).toHaveBeenCalledExactlyOnceWith(
+        "http://localhost:3000/api/assets/tok/index.html",
+      );
+      expect(close).not.toHaveBeenCalled();
+      expect(openExternal).not.toHaveBeenCalled();
+
+      const failed = await openFileInSystemBrowser({
+        threadRef,
+        filePath: "/repo/index.html",
+        workspaceRoot: "/repo",
+        httpBaseUrl: "http://localhost:3000",
+        createAssetUrl: async () => AsyncResult.failure(Cause.fail(new Error("mint failed"))),
+        openExternal,
+      });
+      expect(failed._tag).toBe("Failure");
+      expect(close).toHaveBeenCalledTimes(1);
+
+      const rejected = await openFileInSystemBrowser({
+        threadRef,
+        filePath: async () => {
+          throw new Error("lookup failed");
+        },
+        workspaceRoot: "/repo",
+        httpBaseUrl: "http://localhost:3000",
+        createAssetUrl: async () =>
+          AsyncResult.success({ relativeUrl: "/api/assets/tok/index.html", expiresAt: 0 }),
+        openExternal,
+      });
+      expect(rejected._tag).toBe("Failure");
+      expect(close).toHaveBeenCalledTimes(2);
+
+      replace.mockImplementationOnce(() => {
+        throw new Error("navigation blocked");
+      });
+      const navigationFailed = await openFileInSystemBrowser({
+        threadRef,
+        filePath: "/repo/index.html",
+        workspaceRoot: "/repo",
+        httpBaseUrl: "http://localhost:3000",
+        createAssetUrl: async () =>
+          AsyncResult.success({ relativeUrl: "/api/assets/tok/index.html", expiresAt: 0 }),
+        openExternal,
+      });
+      expect(navigationFailed._tag).toBe("Failure");
+      expect(close).toHaveBeenCalledTimes(3);
+
+      open.mockReturnValueOnce(null as unknown as Window);
+      const createAssetUrl = vi.fn();
+      const blocked = await openFileInSystemBrowser({
+        threadRef,
+        filePath: "/repo/index.html",
+        workspaceRoot: "/repo",
+        httpBaseUrl: "http://localhost:3000",
+        createAssetUrl,
+        openExternal,
+      });
+      expect(blocked._tag).toBe("Failure");
+      expect(createAssetUrl).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

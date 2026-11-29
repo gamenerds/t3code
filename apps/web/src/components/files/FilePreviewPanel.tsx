@@ -1,5 +1,13 @@
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
-import { DownloadIcon, CopyIcon, CheckIcon, Code2Icon, EyeIcon, Table2Icon } from "lucide-react";
+import {
+  DownloadIcon,
+  CopyIcon,
+  CheckIcon,
+  Code2Icon,
+  ExternalLinkIcon,
+  EyeIcon,
+  Table2Icon,
+} from "lucide-react";
 import { msg, T, useGT, useMessages, Var } from "gt-react";
 import { m, type MessageResolver } from "~/i18n/messages";
 import { namedClipboardTarget, useCopyToClipboard } from "~/hooks/useCopyToClipboard";
@@ -62,7 +70,12 @@ import {
   type RefObject,
 } from "react";
 
-import { isBrowserPreviewFile, openFileInPreview } from "~/browser/openFileInPreview";
+import {
+  isBrowserPreviewFile,
+  openFileInPreview,
+  openFileInSystemBrowser,
+} from "~/browser/openFileInPreview";
+import { readLocalApi } from "~/localApi";
 import { useAssetUrlRefresh, useAssetUrlState } from "~/assets/assetUrls";
 import { OpenInPicker } from "~/components/chat/OpenInPicker";
 import { fileManagerActionForPath } from "~/components/chat/OpenInPicker.logic";
@@ -1536,6 +1549,13 @@ function FilePreviewPanelContent({
     !isVideo &&
     previewAvailable &&
     isBrowserPreviewFile(previewPath);
+  const canOpenInSystemBrowser =
+    canReadFiles &&
+    previewPath !== null &&
+    attachment === undefined &&
+    !isVideo &&
+    isBrowserPreviewFile(previewPath) &&
+    environmentHttpBaseUrl !== null;
   // Navigating up preserves the file tab; retain the trail's path spelling to find its folder tab.
   const navigateToFolder = (crumbPath: string) => {
     const path =
@@ -1602,14 +1622,56 @@ function FilePreviewPanelContent({
 
   const handleOpenInBrowser = () => {
     if (!canReadFiles || !canOperatePreview || !absolutePath || !environmentHttpBaseUrl) return;
+    const resource = workspaceAssetResource({
+      kind: isPdf ? "media-file" : "workspace-file",
+      threadRef,
+      draft,
+      workspaceRoot: cwd,
+      absolutePath,
+    });
     void (async () => {
       const result = await openFileInPreview({
         threadRef,
         filePath: absolutePath,
         workspaceRoot: cwd,
+        resource,
         httpBaseUrl: environmentHttpBaseUrl,
         createAssetUrl,
         openPreview,
+      });
+      if (result._tag === "Success" || isAtomCommandInterrupted(result)) {
+        return;
+      }
+      const error = squashAtomCommandFailure(result);
+      toastManager.add(
+        stackedThreadToast({
+          type: "error",
+          title: gt("Unable to open file in browser"),
+          description: thrownErrorMessage(error, m) ?? gt("An error occurred."),
+        }),
+      );
+    })();
+  };
+
+  const handleOpenInSystemBrowser = () => {
+    const api = readLocalApi();
+    if (!canReadFiles || !absolutePath || !environmentHttpBaseUrl || !api) return;
+    const resource = workspaceAssetResource({
+      kind: isPdf ? "media-file" : "workspace-file",
+      threadRef,
+      draft,
+      workspaceRoot: cwd,
+      absolutePath,
+    });
+    void (async () => {
+      const result = await openFileInSystemBrowser({
+        threadRef,
+        filePath: absolutePath,
+        workspaceRoot: cwd,
+        resource,
+        httpBaseUrl: environmentHttpBaseUrl,
+        createAssetUrl,
+        openExternal: (url) => api.shell.openExternal(url),
       });
       if (result._tag === "Success" || isAtomCommandInterrupted(result)) {
         return;
@@ -1737,6 +1799,14 @@ function FilePreviewPanelContent({
               onPress={handleOpenInBrowser}
             >
               <Globe2 className="size-3.5" />
+            </FileSurfaceAction>
+          ) : null}
+          {canOpenInSystemBrowser && absolutePath ? (
+            <FileSurfaceAction
+              label={gt("Open in system browser")}
+              onPress={handleOpenInSystemBrowser}
+            >
+              <ExternalLinkIcon className="size-3.5" />
             </FileSurfaceAction>
           ) : null}
           {handleSave ? (
