@@ -2505,6 +2505,7 @@
   "046665c24b6b9756": "Workspace panel: {title}",
   "a0dfbb86b2227ce4": "Workspace panel",
   "f8bd3a33ae99b089": "Add panel surface",
+  "b93dc3faeb8d9b2e": "{label} ({shortcut})",
   "593b58b17a21b0e4": "Scroll panel tabs",
   "0a1b6c54600153e9": "Scroll tabs left",
   "833a0019bb0112c3": "Scroll tabs right",
@@ -8986,6 +8987,7 @@
   "a608714c5062154d": "Diff: Toggle",
   "c63b12ef6fc2d448": "Preview: Toggle",
   "6ca1f18ba380f986": "Preview: Refresh",
+  "66642077c1474254": "Preview: Hard Reload",
   "a5b6c1936995ec20": "Preview: Zoom In",
   "d1e8acc45fd88d75": "Preview: Zoom Out",
   "055fa2488a1d6091": "Preview: Reset Zoom",
@@ -12577,7 +12579,6 @@
       }
     }
   ],
-  "b93dc3faeb8d9b2e": "{label} ({shortcut})",
   "71efdf870da332e8": "{start} to {end}",
   "77100b4211d5cf8c": "Usage breadcrumb",
   "2f96360836544ae6": "Usage period",

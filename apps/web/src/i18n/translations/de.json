@@ -2505,6 +2505,7 @@
   "046665c24b6b9756": "Arbeitsbereichspanel: {title}",
   "a0dfbb86b2227ce4": "Arbeitsbereichspanel",
   "f8bd3a33ae99b089": "Ansicht zum Panel hinzufügen",
+  "b93dc3faeb8d9b2e": "{label} ({shortcut})",
   "593b58b17a21b0e4": "Panel-Tabs scrollen",
   "0a1b6c54600153e9": "Tabs nach links scrollen",
   "833a0019bb0112c3": "Tabs nach rechts scrollen",
@@ -8979,6 +8980,7 @@
   "a608714c5062154d": "Diff: Umschalten",
   "c63b12ef6fc2d448": "Vorschau: Umschalten",
   "6ca1f18ba380f986": "Vorschau: Aktualisieren",
+  "66642077c1474254": "Vorschau: Hart neu laden",
   "a5b6c1936995ec20": "Vorschau: Vergrößern",
   "d1e8acc45fd88d75": "Vorschau: Verkleinern",
   "055fa2488a1d6091": "Vorschau: Zoom zurücksetzen",
@@ -12570,7 +12572,6 @@
       }
     }
   ],
-  "b93dc3faeb8d9b2e": "{label} ({shortcut})",
   "71efdf870da332e8": "{start} bis {end}",
   "77100b4211d5cf8c": "Navigationspfad der Nutzung",
   "2f96360836544ae6": "Nutzungszeitraum",

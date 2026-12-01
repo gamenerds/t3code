@@ -947,6 +947,9 @@ export function PreviewView({
         case "refresh":
           handleRefresh();
           return;
+        case "hard-reload":
+          moreMenuActions?.hardReload();
+          return;
         case "back":
           handleBack();
           return;

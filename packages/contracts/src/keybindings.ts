@@ -78,6 +78,7 @@ export const STATIC_KEYBINDING_COMMANDS = [
   "diff.toggle",
   "preview.toggle",
   "preview.refresh",
+  "preview.hardReload",
   "preview.focusUrl",
   "preview.zoomIn",
   "preview.zoomOut",

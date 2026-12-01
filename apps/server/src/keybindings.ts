@@ -132,6 +132,11 @@ const UPDATED_DEFAULT_KEYBINDINGS: ReadonlyArray<{
       when: "!terminalFocus",
     },
   },
+  {
+    id: "preview.refresh:mod+r:previewOpen",
+    from: { key: "mod+r", command: "preview.refresh", when: "previewFocus" },
+    to: { key: "mod+r", command: "preview.refresh", when: "previewOpen" },
+  },
 ];
 
 function keybindingShortcutContext(rule: KeybindingRule): string | null {

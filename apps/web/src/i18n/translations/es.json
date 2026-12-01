@@ -2505,6 +2505,7 @@
   "046665c24b6b9756": "Panel de trabajo: {title}",
   "a0dfbb86b2227ce4": "Panel de trabajo",
   "f8bd3a33ae99b089": "Añadir vista al panel",
+  "b93dc3faeb8d9b2e": "{label} ({shortcut})",
   "593b58b17a21b0e4": "Desplazar pestañas del panel",
   "0a1b6c54600153e9": "Desplazar pestañas a la izquierda",
   "833a0019bb0112c3": "Desplazar pestañas a la derecha",
@@ -8977,6 +8978,7 @@
   "a608714c5062154d": "Diff: alternar",
   "c63b12ef6fc2d448": "Vista previa: alternar",
   "6ca1f18ba380f986": "Vista previa: actualizar",
+  "66642077c1474254": "Vista previa: recarga forzada",
   "a5b6c1936995ec20": "Vista previa: acercar",
   "d1e8acc45fd88d75": "Vista previa: alejar",
   "055fa2488a1d6091": "Vista previa: restablecer zoom",
@@ -12563,7 +12565,6 @@
       }
     }
   ],
-  "b93dc3faeb8d9b2e": "{label} ({shortcut})",
   "71efdf870da332e8": "Del {start} al {end}",
   "77100b4211d5cf8c": "Ruta de navegación de uso",
   "2f96360836544ae6": "Periodo de uso",

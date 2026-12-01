@@ -508,12 +508,18 @@ export const previewWindowOpenAction = (details: {
     : "navigate";
 };
 
-const isPreviewRefreshShortcut = (input: Electron.Input, platform: NodeJS.Platform): boolean =>
+const previewReloadShortcut = (
+  input: Electron.Input,
+  platform: NodeJS.Platform,
+): "refresh" | "hardReload" | null =>
   input.type === "keyDown" &&
   input.key.toLowerCase() === "r" &&
   (platform === "darwin" ? input.meta && !input.control : input.control && !input.meta) &&
-  !input.shift &&
-  !input.alt;
+  !input.alt
+    ? input.shift
+      ? "hardReload"
+      : "refresh"
+    : null;
 
 export const isPreviewEditingShortcut = (
   input: Electron.Input,
@@ -1615,11 +1621,12 @@ const makeNativeOperations = Effect.fn("PreviewManager.makeOperations")(function
         }
         return;
       }
-      if (isPreviewRefreshShortcut(input, hostPlatform)) {
+      const reload = previewReloadShortcut(input, hostPlatform);
+      if (reload) {
         event.preventDefault();
         runFork(
-          attempt({ operation: "shortcut.refresh", tabId, webContentsId: wc.id }, () =>
-            wc.reload(),
+          attempt({ operation: `shortcut.${reload}`, tabId, webContentsId: wc.id }, () =>
+            reload === "hardReload" ? wc.reloadIgnoringCache() : wc.reload(),
           ).pipe(Effect.ignore),
         );
         return;

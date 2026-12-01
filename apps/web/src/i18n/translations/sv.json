@@ -2505,6 +2505,7 @@
   "046665c24b6b9756": "Arbetsytepanel: {title}",
   "a0dfbb86b2227ce4": "Arbetsytepanel",
   "f8bd3a33ae99b089": "Lägg till panelyta",
+  "b93dc3faeb8d9b2e": "{label} ({shortcut})",
   "593b58b17a21b0e4": "Rulla panelflikar",
   "0a1b6c54600153e9": "Rulla flikar åt vänster",
   "833a0019bb0112c3": "Rulla flikar åt höger",
@@ -8985,6 +8986,7 @@
   "a608714c5062154d": "Diff: växla",
   "c63b12ef6fc2d448": "Förhandsvisning: växla",
   "6ca1f18ba380f986": "Förhandsvisning: uppdatera",
+  "66642077c1474254": "Förhandsvisning: hård omladdning",
   "a5b6c1936995ec20": "Förhandsvisning: zooma in",
   "d1e8acc45fd88d75": "Förhandsvisning: zooma ut",
   "055fa2488a1d6091": "Förhandsvisning: återställ zoom",
@@ -12576,7 +12578,6 @@
       }
     }
   ],
-  "b93dc3faeb8d9b2e": "{label} ({shortcut})",
   "71efdf870da332e8": "{start} till {end}",
   "77100b4211d5cf8c": "Sökväg i användning",
   "2f96360836544ae6": "Användningsperiod",

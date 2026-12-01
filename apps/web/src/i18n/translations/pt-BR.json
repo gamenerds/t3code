@@ -2505,6 +2505,7 @@
   "046665c24b6b9756": "Painel do workspace: {title}",
   "a0dfbb86b2227ce4": "Painel do workspace",
   "f8bd3a33ae99b089": "Adicionar superfície ao painel",
+  "b93dc3faeb8d9b2e": "{label} ({shortcut})",
   "593b58b17a21b0e4": "Rolar as abas do painel",
   "0a1b6c54600153e9": "Rolar abas para a esquerda",
   "833a0019bb0112c3": "Rolar abas para a direita",
@@ -8977,6 +8978,7 @@
   "a608714c5062154d": "Diff: alternar",
   "c63b12ef6fc2d448": "Pré-visualização: alternar",
   "6ca1f18ba380f986": "Pré-visualização: atualizar",
+  "66642077c1474254": "Pré-visualização: recarregamento forçado",
   "a5b6c1936995ec20": "Pré-visualização: aumentar zoom",
   "d1e8acc45fd88d75": "Pré-visualização: diminuir zoom",
   "055fa2488a1d6091": "Pré-visualização: redefinir zoom",
@@ -12568,7 +12570,6 @@
       }
     }
   ],
-  "b93dc3faeb8d9b2e": "{label} ({shortcut})",
   "71efdf870da332e8": "{start} a {end}",
   "77100b4211d5cf8c": "Trilha de navegação do uso",
   "2f96360836544ae6": "Período de uso",

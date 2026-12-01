@@ -494,6 +494,7 @@ const COMMAND_LABELS: Partial<Record<KeybindingCommand, string>> = {
   "diff.toggle": msg("Diff: Toggle"),
   "preview.toggle": msg("Preview: Toggle"),
   "preview.refresh": msg("Preview: Refresh"),
+  "preview.hardReload": msg("Preview: Hard Reload"),
   "preview.zoomIn": msg("Preview: Zoom In"),
   "preview.zoomOut": msg("Preview: Zoom Out"),
   "preview.resetZoom": msg("Preview: Reset Zoom"),

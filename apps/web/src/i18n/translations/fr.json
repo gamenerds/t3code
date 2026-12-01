@@ -2505,6 +2505,7 @@
   "046665c24b6b9756": "Panneau de l’espace de travail : {title}",
   "a0dfbb86b2227ce4": "Panneau de l’espace de travail",
   "f8bd3a33ae99b089": "Ajouter une surface au panneau",
+  "b93dc3faeb8d9b2e": "{label} ({shortcut})",
   "593b58b17a21b0e4": "Faire défiler les onglets du panneau",
   "0a1b6c54600153e9": "Faire défiler les onglets vers la gauche",
   "833a0019bb0112c3": "Faire défiler les onglets vers la droite",
@@ -8978,6 +8979,7 @@
   "a608714c5062154d": "Diff : afficher/masquer",
   "c63b12ef6fc2d448": "Aperçu : afficher/masquer",
   "6ca1f18ba380f986": "Aperçu : actualiser",
+  "66642077c1474254": "Aperçu : recharger sans le cache",
   "a5b6c1936995ec20": "Aperçu : zoom avant",
   "d1e8acc45fd88d75": "Aperçu : zoom arrière",
   "055fa2488a1d6091": "Aperçu : réinitialiser le zoom",
@@ -12568,7 +12570,6 @@
       }
     }
   ],
-  "b93dc3faeb8d9b2e": "{label} ({shortcut})",
   "71efdf870da332e8": "Du {start} au {end}",
   "77100b4211d5cf8c": "Fil d’Ariane de l’utilisation",
   "2f96360836544ae6": "Période d’utilisation",

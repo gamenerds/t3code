@@ -81,6 +81,7 @@ describe("preview commands", () => {
   it.each([
     { command: "preview.find", action: "find" },
     { command: "preview.refresh", action: "refresh" },
+    { command: "preview.hardReload", action: "hard-reload" },
     { command: "preview.focusUrl", action: "focus-url" },
   ] as const)("$command reaches the right panel on a draft thread", ({ command, action }) => {
     const draftId = DraftId.make("draft-1");

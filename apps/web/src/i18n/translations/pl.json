@@ -2505,6 +2505,7 @@
   "046665c24b6b9756": "Panel obszaru roboczego: {title}",
   "a0dfbb86b2227ce4": "Panel obszaru roboczego",
   "f8bd3a33ae99b089": "Dodaj powierzchnię panelu",
+  "b93dc3faeb8d9b2e": "{label} ({shortcut})",
   "593b58b17a21b0e4": "Przewiń karty panelu",
   "0a1b6c54600153e9": "Przewiń karty w lewo",
   "833a0019bb0112c3": "Przewiń karty w prawo",
@@ -8986,6 +8987,7 @@
   "a608714c5062154d": "Diff: Przełącz",
   "c63b12ef6fc2d448": "Podgląd: Przełącz",
   "6ca1f18ba380f986": "Podgląd: Odśwież",
+  "66642077c1474254": "Podgląd: Wymuszone przeładowanie",
   "a5b6c1936995ec20": "Podgląd: Przybliż",
   "d1e8acc45fd88d75": "Podgląd: Oddal",
   "055fa2488a1d6091": "Podgląd: Resetuj powiększenie",
@@ -12577,7 +12579,6 @@
       }
     }
   ],
-  "b93dc3faeb8d9b2e": "{label} ({shortcut})",
   "71efdf870da332e8": "{start} do {end}",
   "77100b4211d5cf8c": "Okruszek użycia",
   "2f96360836544ae6": "Okres użycia",
