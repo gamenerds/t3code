@@ -7,6 +7,7 @@ import { commands, page, userEvent } from "vite-plus/test/browser";
 
 import { InputGroup, InputGroupAddon, InputGroupInput } from "~/components/ui/input-group";
 import { SharedTooltipProvider } from "~/components/ui/shared-tooltip";
+import { dismissContextMenu, showContextMenuFallback } from "~/contextMenuFallback";
 import type { RightPanelSurface } from "~/rightPanelStore";
 import { act, fakeTimers, render, stubGlobal } from "../../test/render";
 import { HistorySwipeNavigation } from "./HistorySwipeNavigation";
@@ -347,6 +348,19 @@ describe("device tab rename", () => {
   });
 });
 
+async function pressModT() {
+  const event = new KeyboardEvent("keydown", {
+    key: "t",
+    ctrlKey: true,
+    bubbles: true,
+    cancelable: true,
+  });
+  await act(() => {
+    document.body.dispatchEvent(event);
+  });
+  return event.defaultPrevented;
+}
+
 describe("add surface launcher", () => {
   it("hides the button, closes the open menu and stops taking Mod+T and the desktop menu action once no surface can be added", async () => {
     const menuListeners = new Set<(action: string) => void>();
@@ -375,18 +389,6 @@ describe("add surface launcher", () => {
         {null}
       </RightPanelTabs>
     );
-    const pressModT = async () => {
-      const event = new KeyboardEvent("keydown", {
-        key: "t",
-        ctrlKey: true,
-        bubbles: true,
-        cancelable: true,
-      });
-      await act(() => {
-        document.body.dispatchEvent(event);
-      });
-      return event.defaultPrevented;
-    };
     await using screen = await render(tabs(true));
     const addButton = screen.getByRole("button", { name: "Add panel surface" });
 
@@ -448,5 +450,75 @@ describe("add surface launcher", () => {
     await userEvent.hover(addButton);
     await act(() => vi.advanceTimersByTime(600));
     await expect.element(page.getByText("Open a surface", { exact: true })).toBeVisible();
+  });
+
+  it("ignores launcher shortcuts and Mod+T while a fallback context menu is open", async () => {
+    using _platform = vi.spyOn(navigator, "platform", "get").mockReturnValue("Linux x86_64");
+    const onAddFiles = vi.fn();
+    await using _screen = await render(
+      <RightPanelTabs
+        {...(panel(DIFF_SURFACE).props as RightPanelTabsProps)}
+        open
+        surfaces={[]}
+        activeSurfaceId={null}
+        keybindings={DEFAULT_RESOLVED_KEYBINDINGS}
+        onAddFiles={onAddFiles}
+      >
+        {null}
+      </RightPanelTabs>,
+    );
+
+    try {
+      const menuPromise = showContextMenuFallback([{ id: "pin", label: "Pin thread" }]);
+      await expect.element(page.getByRole("menuitem", { name: "Pin thread" })).toBeVisible();
+
+      await userEvent.keyboard("f");
+      expect(await pressModT()).toBe(false);
+      expect(onAddFiles).not.toHaveBeenCalled();
+      expect(page.getByRole("menuitem", { name: /Files/ }).query()).toBeNull();
+
+      await userEvent.keyboard("{Escape}");
+      await expect(menuPromise).resolves.toBeNull();
+      await userEvent.keyboard("f");
+      expect(onAddFiles).toHaveBeenCalledTimes(1);
+    } finally {
+      dismissContextMenu(false);
+    }
+  });
+
+  it("keeps menu focus and surface shortcuts working when Mod+T is pressed again while the Add menu is open", async () => {
+    using _platform = vi.spyOn(navigator, "platform", "get").mockReturnValue("Linux x86_64");
+    const onAddFiles = vi.fn();
+    await using _screen = await render(
+      <RightPanelTabs
+        {...(panel(DIFF_SURFACE).props as RightPanelTabsProps)}
+        open
+        surfaces={[]}
+        activeSurfaceId={null}
+        keybindings={DEFAULT_RESOLVED_KEYBINDINGS}
+        onAddFiles={onAddFiles}
+      >
+        {null}
+      </RightPanelTabs>,
+    );
+
+    expect(await pressModT()).toBe(true);
+    const menu = page.getByRole("menu");
+    await expect.element(menu).toBeVisible();
+    await vi.waitFor(() => {
+      expect(menu.element().contains(document.activeElement)).toBe(true);
+    });
+
+    expect(await pressModT()).toBe(true);
+    await expect.element(menu).toBeVisible();
+    await vi.waitFor(() => {
+      expect(menu.element().contains(document.activeElement)).toBe(true);
+    });
+
+    await userEvent.keyboard("f");
+    await vi.waitFor(() => {
+      expect(onAddFiles).toHaveBeenCalledTimes(1);
+    });
+    await expect.element(menu).not.toBeInTheDocument();
   });
 });
