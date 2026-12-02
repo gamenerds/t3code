@@ -81,30 +81,28 @@ export function SidebarViewMenu() {
   const projectIcon = useClientSettings((s) => s.sidebarProjectIcon);
   const collapsedProjectName = useClientSettings((s) => s.sidebarCollapsedProjectName);
   const agentIconPosition = useClientSettings((s) => s.agentIconPositionWhenCollapsed);
-  const afterDetailsLabel = gt("After details", { $context: "sidebar agent icon position" });
+  const afterDetailsLabel = gt({ context: "sidebar agent icon position" })`After details`;
   const agentIconLabels: Record<AgentIconPositionWhenCollapsed, string> = {
-    beforeProject: gt("Before project", { $context: "sidebar agent icon position" }),
-    afterProject: gt("Before thread", { $context: "sidebar agent icon position" }),
-    afterThreadName: gt("Before time", { $context: "sidebar agent icon position" }),
-    afterTime: gt("After time", { $context: "sidebar agent icon position" }),
+    beforeProject: gt({ context: "sidebar agent icon position" })`Before project`,
+    afterProject: gt({ context: "sidebar agent icon position" })`Before thread`,
+    afterThreadName: gt({ context: "sidebar agent icon position" })`Before time`,
+    afterTime: gt({ context: "sidebar agent icon position" })`After time`,
     // With the details line on, "none" puts the icon at the end of that line.
-    none: multilineRows
-      ? afterDetailsLabel
-      : gt("None", { $context: "sidebar agent icon position" }),
+    none: multilineRows ? afterDetailsLabel : gt({ context: "sidebar agent icon position" })`None`,
   };
   const workingShelf = useClientSettings((s) => s.sidebarWorkingShelfEnabled);
   const projectSort = useClientSettings((s) => s.sidebarProjectSortOrder);
   const groupBy: SidebarGroupBy = folderMode ? "folder" : "status";
   const groupLabels: Record<SidebarGroupBy, string> = {
-    status: gt("Status", { $context: "sidebar group by option" }),
-    folder: gt("Project", { $context: "sidebar group by option" }),
+    status: gt({ context: "sidebar group by option" })`Status`,
+    folder: gt({ context: "sidebar group by option" })`Project`,
   };
   const sortLabels: Record<SidebarProjectSortOrder, string> = {
-    updated_at: gt("Last updated", { $context: "sidebar sort option" }),
-    created_at: gt("Created", { $context: "sidebar sort option" }),
-    manual: gt("Manual", { $context: "sidebar sort option" }),
+    updated_at: gt({ context: "sidebar sort option" })`Last updated`,
+    created_at: gt({ context: "sidebar sort option" })`Created`,
+    manual: gt({ context: "sidebar sort option" })`Manual`,
   };
-  const label = gt("View options");
+  const label = gt`View options`;
   return (
     <Menu>
       <MenuTrigger render={<SidebarHeaderIconButton label={label} />}>
