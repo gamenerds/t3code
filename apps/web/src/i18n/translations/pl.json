@@ -6742,7 +6742,7 @@
   "0f8bee1d8602ddf7": "Połącz ponownie",
   "42ca532c7d78db39": "Nie można zmienić rozmiaru viewportu przeglądarki",
   "1559aff73eae2b24": "Nie udało się wczytać zapisanych ustawień przeglądarki.",
-  "380f18ce46fc7218": "Your browser blocked opening a new tab. Allow pop-ups for this site and try again.",
+  "380f18ce46fc7218": "Przeglądarka zablokowała otwarcie nowej karty. Zezwól na wyskakujące okna dla tej witryny i spróbuj ponownie.",
   "34c59c18996e6305": "Zintegrowana przeglądarka jest niedostępna w tym środowisku uruchomieniowym.",
   "1045cbe6ba1ca0f2": "Otwieranie linków jest niedostępne.",
   "d59edc0d2a9000c6": [
@@ -6989,7 +6989,7 @@
   "c00775d498d71156": "Dostęp do podglądu jest niedostępny dla tego klienta.",
   "054ca52ab294553c": "Nie można otworzyć linku w przeglądarce",
   "ff5390ce987074ee": "Środowisko nie jest połączone.",
-  "d22267e65fd83588": "This connection cannot read files on this environment.",
+  "d22267e65fd83588": "To połączenie nie może odczytywać plików na tym środowisku.",
   "69b3ec0f3fd7f23b": "Otwórz aplikację",
   "1ddb7b8a0c05f4ba": "Przełącz zadanie",
   "cdb305d7c5065a39": "Wątek",
@@ -9147,6 +9147,8 @@
     ". Sprawdź tor aktualizacji w Ustawieniach, aby zakończyć przełączanie."
   ],
   "da7dbb06eb0521bc": "Aktualne",
+  "1d45e88138b4a837": "Aktualizacja gotowa do pobrania",
+  "f44a122983fb1952": "Aktualizacja gotowa do instalacji",
   "3ac5c5f3a546423a": [
     "Zainstalować aktualizację ",
     ["version"],
@@ -11880,7 +11882,7 @@
   "a3edb5a4f8bb2dce": "Zamknij błąd wprowadzania głosowego",
   "991e292dfcee7568": ["Zamknij (", ["shortcut"], ")"],
   "670c758e070f7814": "Nie udało się wyświetlić listy mikrofonów. Domyślny systemowy nadal działa.",
-  "f6d97f9b7f3d8ace": "Wybrany mikrofon (niedostępny)",
+  "fa38abe377bfcea4": "Zapisany mikrofon",
   "2d305326dda2e5da": "Domyślny systemowy",
   "0dc5834118cf4447": "Skonfiguruj wprowadzanie głosowe",
   "578735bb1c0efe74": "Wprowadzanie głosowe jest gotowe",
@@ -11913,8 +11915,6 @@
   "98ed8f506364a87f": "Wczytywanie modeli transkrypcji…",
   "a4e595301b3341ed": "Mikrofon",
   "81c5624fe6591187": "Domyślny systemowy",
-  "c0324e108c6974ad": "Wybrany mikrofon (niedostępny)",
-  "0b52e7b44f85c726": "Ten mikrofon jest odłączony. Wybierz inny.",
   "afe1cc07ca4f38b9": "Ponów wczytywanie modeli",
   "877cb42d60a049ac": "Anuluj pobieranie",
   "664e063ad59d3538": "Ustawienia głosu",
@@ -13358,6 +13358,7 @@
   "c721b2d1d3a71b6e": "Podglądy baz danych są ograniczone do 100 tabel.",
   "1dee3d6aebe912dd": "Podglądy tekstu obsługują pliki do 256 MB.",
   "b32ba29fde7513d2": "Ten plik zawiera dane binarne.",
+  "1739c231b22644c5": "Ten plik nie jest tekstem UTF-8. Otwórz go w innej aplikacji, aby zobaczyć jego zawartość.",
   "6899ece6b5c96d88": "Wiersz lub rekord przekracza limit podglądu 1 MB.",
   "01747e7d54d77bcd": "Podglądy tekstu obsługują do 5 milionów wierszy.",
   "ff20cd8ef9ef937b": "Pobieranie pliku nie zostało ukończone. Zamknij go i spróbuj ponownie.",
@@ -16457,7 +16458,16 @@
   "739c6af9b23c2762": "Nie udało się wyłączyć automatycznego scalania",
   "4567f447ab644255": "Host odmówił. Sprawdź, czy masz dostęp do zapisu i czy gałąź bazowa nie rozeszła się w sposób, którego host nie może scalić.",
   "5aeab156de5a401f": "Host odmówił. Sprawdź, czy automatyczne scalanie jest włączone dla tego repozytorium i czy masz dostęp do zapisu.",
-  "359ab84295216d99": ["Zamknięto ", ["closed"], " z ", ["total"], " pull requestów"],
+  "7d63b633f9abbc41": [
+    [
+      "total",
+      "plural",
+      {
+        "one": ["Zamknięto ", ["closed"], " z ", ["total"], " pull requestu"],
+        "other": ["Zamknięto ", ["closed"], " z ", ["total"], " pull requestów"]
+      }
+    ]
+  ],
   "57ea90f3b2eb4784": [
     [
       "closed",
@@ -18379,7 +18389,7 @@
   "d12fb55031575b0c": "Diff: Przełącz",
   "b7b65f4451c1812c": "Podgląd: Przełącz",
   "66466e3e705b50e2": "Podgląd: Odśwież",
-  "e1d0f19cb08cae89": "Preview: Hard Reload",
+  "e1d0f19cb08cae89": "Podgląd: Wymuszone przeładowanie",
   "4f8c1ef245d85427": "Podgląd: Przybliż",
   "c7ba21a985fdc9c2": "Podgląd: Oddal",
   "173850a5699262fc": "Podgląd: Resetuj powiększenie",
@@ -18695,7 +18705,6 @@
   "ad4c0dc7cb149010": "Uruchom ponownie i wyłącz",
   "6cf55bab5d92fa90": "Uruchom ponownie i włącz",
   "cf6dd5eb5d624b4b": "Mikrofony, preferowane najpierw",
-  "fa38abe377bfcea4": "Zapisany mikrofon",
   "77ed3a8ee4c895f3": ["Przenieś ", ["name"], " wyżej"],
   "efea9381e4240de0": ["Przenieś ", ["name"], " niżej"],
   "83cae9e2273bb008": ["Zapomnij ", ["name"]],
@@ -19932,6 +19941,7 @@
   "75824e151ce4baeb": "Czcionka promptu",
   "116978c1acb7c03c": "Czcionka kodu",
   "4cd47a014ad813a1": "Czcionka terminala",
+  "00a02d9f361fedee": "Wygładzanie czcionek",
   "0379c50b189c248a": "Viewport przeglądarki",
   "16e9aabb21d65288": "Zoom przeglądarki",
   "f8117eec5bb99dd1": "Wygląd przeglądarki",
@@ -20010,6 +20020,7 @@
   "d5110e041bd41b25": "Opcje uśpienia",
   "ce4c1599719b5fd0": "Zawijanie wierszy",
   "50ae4184e50fc9f0": "Kontekst composera",
+  "5b0e2687bc15a535": "Wiersze wątków na pasku bocznym",
   "7ab7e47220db2448": "Domyślny stan pliku w diffach",
   "705185649eb930eb": "Zmiany białych znaków w diffach",
   "462923364881e9ec": "Proaktywnie otwieraj panele pull requestów i zmian",
@@ -21638,7 +21649,6 @@
   "5d3d77350b09e739": "Rozmiar czcionki terminala",
   "c5523964c6410c74": "Użyj cieńszego wygładzania tekstu w skali szarości zamiast domyślnego z macOS.",
   "72459557623bb3a4": "Zresetuj wygładzanie czcionek do domyślnego",
-  "00a02d9f361fedee": "Wygładzanie czcionek",
   "59fc7da969abeb76": "Domyślnie zawijaj długie wiersze w blokach kodu, diffach i podglądach plików.",
   "2f235e2cee4e0fa0": "Zresetuj zawijanie wierszy do domyślnego",
   "dd67785d7253cec3": "Domyślnie zawijaj kod, diffy i podglądy plików",
@@ -22045,7 +22055,6 @@
   "a85e5014889a9732": "szeroki pełna szerokość kolumnowy układ wiadomości composer monitor",
   "43641551d79f7e37": "szeroko pełna szerokość w linii strona renderowanie wykres kokpit artefakt wyśrodkowany",
   "817c75fd131771b6": "dostosuj pokaż ukryj panel karta środowisko edytor skrypty gałąź pull request zmiany gita serwery automatyzacje pochodzenie limity użycia 5 godzin tygodniowy limit tokeny okno kontekstowe",
-  "5b0e2687bc15a535": "Wiersze wątków na pasku bocznym",
   "b5c67211f1634ede": "dostosuj układ pasek boczny wątek wiersz karta linia gałąź worktree środowisko maszyna projekt pull request zgłoszenia terminale agenci ukryj przenieś",
   "a9c3ac6e1ee4a822": "wnioskowanie wysiłek myślenie słupki wykres słowo etykieta poziom composer",
   "d588ba32a73e7116": "latex tex katex równania wzory markdown",
@@ -22612,7 +22621,6 @@
       }
     ]
   ],
-  "05c953d942199bee": "Aktualizacja gotowa do pobrania",
   "bf9b64067962d8fa": "Co się zmieniło",
   "bfb881c6040ecffa": [
     "Zmiany w ",
@@ -22730,6 +22738,18 @@
     ]
   ],
   "14eb31f3eb6dda11": "Aktualizuj",
+  "c8bac68c57d8335f": [
+    "Serwery do",
+    " ",
+    {
+      "t": "span",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    }
+  ],
   "3d9a2f6b9c114039": "Dostawcy",
   "f4baf8deafbb227d": "Pominięte",
   "f938bb483eb3d189": "uruchamia się ponownie jako ostatni",
@@ -23394,6 +23414,7 @@
   "4d5b104acfa26dae": "Otwórz jako pełny wątek",
   "e9fa2a9e07bc739a": "Otwórz na osobnej stronie",
   "8d190462c2dd9550": "Zamknij panel",
+  "cfb5a6c51e948b3f": "Ten link nie wskazuje, z którego uruchomienia to pochodzi.",
   "c39d3d15fe08b066": "To uruchomienie już go nie listuje.",
   "115c69de3202f664": "Otwórz",
   "a7cada74ffde72c4": [
@@ -23700,6 +23721,7 @@
   "0e8e6c1fcc13f183": "Nie udało się narysować tego slajdu.",
   "b8699141a765d996": "Ukryty slajd",
   "cc8f5047ecbc7757": "Ten skoroszyt nie ma widocznych arkuszy.",
+  "e89641b1ab544173": "Nie udało się otworzyć tego arkusza.",
   "8884cc0b9558c120": [
     [
       "count",
@@ -23712,7 +23734,6 @@
       }
     ]
   ],
-  "e89641b1ab544173": "Nie udało się otworzyć tego arkusza.",
   "b59e148b58063f63": "Nie udało się narysować tych komórek. Spróbuj przewinąć do innego obszaru.",
   "47c6aaf52712cbf0": "Nie udało się narysować tych komórek.",
   "949398bd7daa657e": "Zmiana rozmiaru podglądu...",
