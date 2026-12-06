@@ -176,7 +176,7 @@ export function SidebarViewMenu() {
           </MenuSubTrigger>
           <MenuSubPopup>
             <MenuCheckboxItem
-              variant="trailing"
+              indicatorPlacement="end"
               checked={workingShelf}
               onCheckedChange={(checked) =>
                 void updateClientSettings({ sidebarWorkingShelfEnabled: Boolean(checked) })
@@ -185,7 +185,7 @@ export function SidebarViewMenu() {
               <T>Working section</T>
             </MenuCheckboxItem>
             <MenuCheckboxItem
-              variant="trailing"
+              indicatorPlacement="end"
               checked={projectIcon}
               onCheckedChange={(checked) =>
                 void updateClientSettings({ sidebarProjectIcon: Boolean(checked) })
@@ -195,7 +195,7 @@ export function SidebarViewMenu() {
             </MenuCheckboxItem>
             {!folderMode && collapsedRows ? (
               <MenuCheckboxItem
-                variant="trailing"
+                indicatorPlacement="end"
                 checked={collapsedProjectName}
                 onCheckedChange={(checked) =>
                   void updateClientSettings({ sidebarCollapsedProjectName: Boolean(checked) })
@@ -205,7 +205,7 @@ export function SidebarViewMenu() {
               </MenuCheckboxItem>
             ) : null}
             <MenuCheckboxItem
-              variant="trailing"
+              indicatorPlacement="end"
               checked={multilineRows}
               onCheckedChange={(checked) =>
                 void updateClientSettings(
@@ -219,7 +219,7 @@ export function SidebarViewMenu() {
             </MenuCheckboxItem>
             {folderMode ? (
               <MenuCheckboxItem
-                variant="trailing"
+                indicatorPlacement="end"
                 checked={folderAgentIcon}
                 onCheckedChange={(checked) =>
                   void updateClientSettings({ sidebarFolderAgentIcon: Boolean(checked) })
@@ -229,7 +229,7 @@ export function SidebarViewMenu() {
               </MenuCheckboxItem>
             ) : (
               <MenuCheckboxItem
-                variant="trailing"
+                indicatorPlacement="end"
                 checked={collapsedRows}
                 onCheckedChange={(checked) =>
                   void updateClientSettings({ sidebarCollapsedRows: Boolean(checked) })
@@ -298,7 +298,7 @@ export function SidebarViewMenu() {
                 <TooltipTrigger
                   render={
                     <MenuCheckboxItem
-                      variant="trailing"
+                      indicatorPlacement="end"
                       checked={viewAppliesToShelves}
                       onCheckedChange={(checked) =>
                         void updateClientSettings({ sidebarViewAppliesToShelves: Boolean(checked) })
