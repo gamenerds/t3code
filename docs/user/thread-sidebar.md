@@ -43,13 +43,15 @@ If a turn fails because its workspace folder is missing, T3 pauses sending and s
 
 Enabled by default (**Settings → General → Working section**, or **Show → Working section** in the sidebar view options on web/desktop, per device). Unpinned threads that are actively running—or waiting on subagents, watched PRs, or monitors—collapse into a **Working** section below Active, and return to the top of Active when they finish, fail, or need input.
 
+With **Sort by → Manual** (see below) on web and desktop, drag a thread in **Active** to change its position. When a thread returns from **Working**, it goes to the top of **Active**. The other threads keep their order.
+
 ### Choose how the sidebar looks
 
 On web and desktop, the view options button next to the search field sets how the sidebar shows threads. **Sort by** orders active threads (and project folders) by when you last sent a message, when they were created, or by hand (**Manual**, which enables dragging within Active). **Show** turns parts of each row on and off, such as the project icon, the details line, and the agent icon. When grouped by status, **Collapsed** fits each thread on one line. Each device keeps its own choices.
 
 ### Group threads by project
 
-Choose **Group by → Project** in the view options on web/desktop (per device) to group active threads into collapsible project folders. Pinned threads stay above; Working, Snoozed, and Settled stay below. Turn on **Show → Apply to Settled etc** to group Settled and Snoozed by project too. In this mode, sidebar drag-reordering is disabled (dragging a thread onto the composer still works).
+Choose **Group by → Project** in the view options on web/desktop, or enable **Settings → Labs → Boring sidebar (group by project)** on mobile (per device), to group active threads into collapsible project folders. Pinned threads stay above; Working, Snoozed, and Settled stay below. Turn on **Show → Apply to Settled etc** to group Settled and Snoozed by project too. In this mode, sidebar drag-reordering is disabled (dragging a thread onto the composer still works).
 
 ## Settle, snooze, and archive
 
