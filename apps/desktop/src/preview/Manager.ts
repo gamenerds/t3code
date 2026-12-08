@@ -1687,9 +1687,14 @@ const makeNativeOperations = Effect.fn("PreviewManager.makeOperations")(function
       if (reload) {
         event.preventDefault();
         runFork(
-          attempt({ operation: `shortcut.${reload}`, tabId, webContentsId: wc.id }, () =>
-            reload === "hardReload" ? wc.reloadIgnoringCache() : wc.reload(),
-          ).pipe(Effect.ignore),
+          leaveBusyPage(wc).pipe(
+            Effect.andThen(
+              attempt({ operation: `shortcut.${reload}`, tabId, webContentsId: wc.id }, () =>
+                reload === "hardReload" ? wc.reloadIgnoringCache() : wc.reload(),
+              ),
+            ),
+            Effect.ignore,
+          ),
         );
         return;
       }
