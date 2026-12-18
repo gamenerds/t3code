@@ -1,3 +1,4 @@
+import { EnvironmentId, ThreadId } from "@t3tools/contracts";
 import { compileResolvedKeybindingsConfig } from "@t3tools/shared/keybindings";
 import type { AnyRouter } from "@tanstack/react-router";
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -8,6 +9,7 @@ import { isMacPlatform } from "../lib/utils";
 import { appAtomRegistry } from "../rpc/atomRegistry";
 import { primaryServerKeybindingsAtom } from "../state/server";
 import * as session from "../state/session";
+import { useRightPanelStore } from "../rightPanelStore";
 import { useThreadSelectionStore } from "../threadSelectionStore";
 import { installChatRouteCommands } from "./chatRouteCommands";
 
@@ -43,12 +45,13 @@ function pressEscape(): KeyboardEvent {
   return event;
 }
 
-function pressMod(key: string): KeyboardEvent {
+function pressMod(key: string, shiftKey = false): KeyboardEvent {
   const mac = isMacPlatform(navigator.platform);
   const event = new KeyboardEvent("keydown", {
     key,
     metaKey: mac,
     ctrlKey: !mac,
+    shiftKey,
     cancelable: true,
     bubbles: true,
   });
@@ -99,6 +102,41 @@ describe("chat route commands", () => {
     panel.append(browser);
     for (const key of ["r", "l", "=", "+", "-", "0"])
       expect(pressMod(key).defaultPrevented).toBe(true);
+  });
+
+  it("reloads an open preview while the composer has focus, but leaves zoom to the app", () => {
+    const threadRef = {
+      environmentId: EnvironmentId.make("local"),
+      threadId: ThreadId.make("thread-1"),
+    };
+    const { router } = routerAt([
+      ...CHAT,
+      {
+        routeId: "/_chat/$environmentId/$threadId",
+        pathname: "/local/thread-1",
+        params: threadRef,
+      },
+    ]);
+    using _scope = vi.spyOn(session, "readEnvironmentScope").mockReturnValue(true);
+    using stack = new DisposableStack();
+    stack.defer(installChatRouteCommands(router));
+    const actions: PreviewAction[] = [];
+    stack.defer(subscribePreviewAction((action) => actions.push(action)));
+    const composer = document.createElement("textarea");
+    document.body.append(composer);
+    stack.defer(() => composer.remove());
+    composer.focus();
+
+    expect(pressMod("r").defaultPrevented).toBe(false);
+
+    const initialPanels = useRightPanelStore.getState();
+    stack.defer(() => useRightPanelStore.setState(initialPanels, true));
+    useRightPanelStore.getState().openBrowser(threadRef, "tab-1");
+
+    expect(pressMod("r").defaultPrevented).toBe(true);
+    expect(pressMod("r", true).defaultPrevented).toBe(true);
+    expect(pressMod("=").defaultPrevented).toBe(false);
+    expect(actions).toEqual(["refresh", "hard-reload"]);
   });
 
   it("leaves Find unclaimed on Diff but routes it to Files and Browser on a thread", () => {

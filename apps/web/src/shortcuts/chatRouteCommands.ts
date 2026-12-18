@@ -74,6 +74,8 @@ export function installChatRouteCommands(router: AnyRouter, m: M = mSource): () 
       : (useComposerDraftStore.getState().getDraftSession(target.draftId)?.environmentId ?? null);
   };
   const readPreviewOpen = () => {
+    // A focused browser is open even where the store has no thread, such as on a draft.
+    if (isBrowserSurfaceFocused()) return true;
     const threadRef = readRouteThreadRef();
     // Store-only on purpose: the URL-aware arbitration lives in ChatView's
     // preview toggle, which the action bus reaches.
@@ -133,9 +135,9 @@ export function installChatRouteCommands(router: AnyRouter, m: M = mSource): () 
   };
 
   const previewCommand =
-    (action: PreviewAction): CommandHandler =>
+    (action: PreviewAction, available = isBrowserSurfaceFocused): CommandHandler =>
     (event) => {
-      if (!isBrowserSurfaceFocused()) return false;
+      if (!available()) return false;
       claim(event);
       const environmentId = readRouteEnvironmentId();
       if (environmentId && canOperatePreview(environmentId)) dispatchPreviewAction(action);
@@ -206,8 +208,8 @@ export function installChatRouteCommands(router: AnyRouter, m: M = mSource): () 
         }
         dispatchPreviewAction("toggle-panel");
       },
-      "preview.refresh": previewCommand("refresh"),
-      "preview.hardReload": previewCommand("hard-reload"),
+      "preview.refresh": previewCommand("refresh", readPreviewOpen),
+      "preview.hardReload": previewCommand("hard-reload", readPreviewOpen),
       "preview.focusUrl": previewCommand("focus-url"),
       "preview.zoomIn": previewCommand("zoom-in"),
       "preview.zoomOut": previewCommand("zoom-out"),
