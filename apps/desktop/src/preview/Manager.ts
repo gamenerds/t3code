@@ -1,4 +1,4 @@
-// @effect-diagnostics-next-line nodeBuiltinImport:off -- FileSystem.copyFile cannot request an exclusive copy.
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- FileSystem.copyFile cannot request an exclusive copy.
 import * as NodeFSP from "node:fs/promises";
 import * as NodeZlib from "node:zlib";
 import {
@@ -28,7 +28,7 @@ import type {
   PreviewAutomationLoadError,
 } from "@t3tools/contracts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
-import { matchesKeybindingShortcut } from "@t3tools/shared/keybindings";
+import { matchesKeybindingShortcut, resolveEventKeys } from "@t3tools/shared/keybindings";
 import { normalizePreviewUrl } from "@t3tools/shared/preview";
 import {
   BrowserWindow,
@@ -533,9 +533,17 @@ const previewReloadShortcut = (
   platform: NodeJS.Platform,
 ): "refresh" | "hardReload" | null =>
   input.type === "keyDown" &&
-  input.key.toLowerCase() === "r" &&
   (platform === "darwin" ? input.meta && !input.control : input.control && !input.meta) &&
-  !input.alt
+  !input.alt &&
+  /^\p{L}$/u.test(input.key) &&
+  resolveEventKeys({
+    key: input.key,
+    code: input.code,
+    metaKey: input.meta,
+    ctrlKey: input.control,
+    shiftKey: input.shift,
+    altKey: input.alt,
+  }).has("r")
     ? input.shift
       ? "hardReload"
       : "refresh"
@@ -1178,13 +1186,12 @@ const makeNativeOperations = Effect.fn("PreviewManager.makeOperations")(function
             scope,
             onMessage,
           };
-          // Electron emits `detach` when Chromium closes the debugger session on its
-          // own. The cached session would then fail every command until the webview
-          // is replaced.
+          // Electron emits `detach` ("target closed") when Chromium closes the debugger target,
+          // before `destroyed` flips `wc.isDestroyed()`. Drop the dead session without reattaching.
           let dropped = false;
           const onDetach = () => {
             dropped = true;
-            runFork(recoverDetachedControlSession(wc, control));
+            runFork(dropDetachedControlSession(wc.id, control));
           };
           // The listener comes off before detach() so a detach this manager requested
           // never looks like a dropped one. A dropped session has nothing left to
@@ -1249,6 +1256,15 @@ const makeNativeOperations = Effect.fn("PreviewManager.makeOperations")(function
     }
   });
 
+  // A new tab's webview starts on about:blank; going back there shows a blank page under the old URL.
+  const canGoBack = (wc: Electron.WebContents) => {
+    const history = wc.navigationHistory;
+    return (
+      history.canGoBack() &&
+      !(history.getActiveIndex() === 1 && history.getEntryAtIndex(0)?.url === "about:blank")
+    );
+  };
+
   const computeNavStatus = (wc: Electron.WebContents): PreviewNavStatus => {
     const url = wc.getURL();
     const title = wc.getTitle();
@@ -1284,7 +1300,7 @@ const makeNativeOperations = Effect.fn("PreviewManager.makeOperations")(function
     ) {
       if (wc.isDestroyed()) return;
       const computedNavStatus = computeNavStatus(wc);
-      const canGoBack = wc.navigationHistory.canGoBack();
+      const canGoBackNow = canGoBack(wc);
       const canGoForward = wc.navigationHistory.canGoForward();
       const updatedAt = yield* currentIso;
       const next = yield* SynchronizedRef.modify(tabsRef, (tabs) => {
@@ -1308,7 +1324,7 @@ const makeNativeOperations = Effect.fn("PreviewManager.makeOperations")(function
         const state: PreviewTabState = {
           ...(clearFavicon ? currentWithoutFavicon : current),
           navStatus,
-          canGoBack,
+          canGoBack: canGoBackNow,
           canGoForward,
           // Guest zoom inherits app zoom; mirroring it would overwrite the tab's own setting.
           updatedAt,
@@ -1636,7 +1652,7 @@ const makeNativeOperations = Effect.fn("PreviewManager.makeOperations")(function
       runFork(
         attempt({ operation: "mouseNavigate", tabId, webContentsId: wc.id }, () => {
           const history = wc.navigationHistory;
-          if (!(button === "back" ? history.canGoBack() : history.canGoForward())) return;
+          if (!(button === "back" ? canGoBack(wc) : history.canGoForward())) return;
           leavingGuests.add(wc.id);
           if (button === "back") history.goBack();
           else history.goForward();
@@ -1708,7 +1724,8 @@ const makeNativeOperations = Effect.fn("PreviewManager.makeOperations")(function
           if (
             forwarded.command === "workspace.focusNext" ||
             forwarded.command === "workspace.focusPrevious" ||
-            forwarded.command === "preview.focusUrl"
+            forwarded.command === "preview.focusUrl" ||
+            forwarded.command === "thread.copyReference"
           ) {
             // DOM focus in the renderer cannot by itself release the guest's native keyboard focus.
             host.focus();
@@ -2102,7 +2119,7 @@ const makeNativeOperations = Effect.fn("PreviewManager.makeOperations")(function
               : pendingUrl === null
                 ? computeNavStatus(wc)
                 : current.navStatus,
-          canGoBack: wc.navigationHistory.canGoBack(),
+          canGoBack: canGoBack(wc),
           canGoForward: wc.navigationHistory.canGoForward(),
           audible: attachedAudible,
           updatedAt: registeredAt,
@@ -2359,7 +2376,7 @@ const makeNativeOperations = Effect.fn("PreviewManager.makeOperations")(function
 
   const goBack = (tabId: string) =>
     leavePage("goBack", tabId, (wc) => {
-      if (wc.navigationHistory.canGoBack()) wc.navigationHistory.goBack();
+      if (canGoBack(wc)) wc.navigationHistory.goBack();
       else leavingGuests.delete(wc.id);
     });
   const goForward = (tabId: string) =>
@@ -2737,28 +2754,24 @@ const makeNativeOperations = Effect.fn("PreviewManager.makeOperations")(function
     (effect, _tabId, _wc) => effect.pipe(Effect.ignore),
   );
 
-  // Only the session that saw the detach is replaced: by the time the event is
+  // Only the session that saw the detach is removed: by the time the event is
   // handled the guest may already hold a newer one, which must stay.
-  const recoverDetachedControlSession = Effect.fn("PreviewManager.recoverDetachedControlSession")(
-    function* (wc: Electron.WebContents, detached: BrowserControlSession) {
+  const dropDetachedControlSession = Effect.fn("PreviewManager.dropDetachedControlSession")(
+    function* (webContentsId: number, detached: BrowserControlSession) {
       const removed = yield* SynchronizedRef.modify(controlSessionsRef, (sessions) =>
-        sessions.get(wc.id) === detached
+        sessions.get(webContentsId) === detached
           ? ([
               true,
               replaceMap(sessions, (copy) => {
-                copy.delete(wc.id);
+                copy.delete(webContentsId);
               }),
             ] as const)
           : ([false, sessions] as const),
       );
       if (!removed) return;
       yield* releaseControlSession(detached);
-      if (wc.isDestroyed()) return;
-      const tabId = yield* tabIdForWebContents(wc.id);
-      if (tabId === null) return;
-      yield* restoreControlSession(tabId, wc);
     },
-    (recover) => Effect.ignore(recover),
+    (drop) => Effect.ignore(drop),
   );
 
   const setColorScheme = Effect.fn("PreviewManager.setColorScheme")(function* (
