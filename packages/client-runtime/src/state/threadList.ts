@@ -182,6 +182,7 @@ export type PartitionableThread = Pick<
   | "environmentId"
   | "handoff"
   | "group"
+  | "captain"
   | "hasActionableProposedPlan"
   | "hasPendingApprovals"
   | "hasPendingUserInput"
@@ -199,6 +200,7 @@ export type PartitionableThread = Pick<
   | "pinnedAt"
   | "projectId"
   | "remoteWorking"
+  | "hasWorkingSideChat"
   | "runtime"
   | "settledAt"
   | "settledOverride"
@@ -254,6 +256,19 @@ export interface ThreadListPartition<T> {
   readonly nextSnoozeWakeAt: string | null;
 }
 
+/** A captain in a group brings the group along, so its members stay under their heading. */
+const captainsFirst = <T extends PartitionableThread>(
+  threads: readonly T[],
+  showsGroups: boolean,
+): readonly T[] => {
+  const captains = threads.filter((thread) => thread.captain);
+  if (captains.length === 0) return threads;
+  const groupIds = new Set(showsGroups ? captains.flatMap(({ group }) => group?.id ?? []) : []);
+  const leads = (thread: T) =>
+    Boolean(thread.captain) || (thread.group != null && groupIds.has(thread.group.id));
+  return [...threads.filter(leads), ...threads.filter((thread) => !leads(thread))];
+};
+
 export function partitionThreadList<T extends PartitionableThread>(
   input: PartitionThreadListInput<T>,
 ): ThreadListPartition<T> {
@@ -301,6 +316,8 @@ export function partitionThreadList<T extends PartitionableThread>(
         !isPinned &&
         workingShelfEnabled &&
         !thread.group &&
+        // A captain is always at work, and its row is where the user finds everything it runs.
+        !thread.captain &&
         checkWorking(thread),
     });
     pushToSection(ownSection, thread, pinned, active, working, snoozed, settled);
@@ -319,10 +336,11 @@ export function partitionThreadList<T extends PartitionableThread>(
         : (input.sortSections?.active(active, visibleThreads) ??
           sortActiveThreadsByOrderKey(active, undefined, visibleThreads));
   // Project folders show flat rows, so hidden groups must not change their order.
-  const activeThreads =
-    input.flatActive || input.sortActiveBySend
-      ? sortedActive
-      : adjacentGroupMembers(sortedActive, true);
+  const flatActive = input.flatActive === true || input.sortActiveBySend === true;
+  const activeThreads = captainsFirst(
+    flatActive ? sortedActive : adjacentGroupMembers(sortedActive, true),
+    !flatActive,
+  );
   const workingThreads = adjacentGroupMembers(sortWorkingThreadsBySend(working), true);
   const snoozedByWake = sortSnoozedThreads(snoozed);
   const snoozedThreads = adjacentGroupMembers(snoozedByWake, true);
